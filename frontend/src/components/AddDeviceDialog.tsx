@@ -74,10 +74,12 @@ export function AddDeviceDialog({ onClose, onChanged, initialName }: { onClose: 
             <label className="field"><span>Used by (name / username)</span>
               <input value={owner} onChange={e => setOwner(e.target.value)} placeholder="Ali Khan (ali.khan)" maxLength={80} />
             </label>
-            <label className="field"><span>Manager address the device connects to</span>
+            <label className="field"><span>Wazuh server address (where the agent connects)</span>
               <select value={address} onChange={e => setAddress(e.target.value)} disabled={!opts?.addresses.length}>
                 {(opts?.addresses ?? []).map(a => <option key={a}>{a}</option>)}
               </select>
+              <small className="hint">This is the <strong>server's</strong> IP, not the new device's. The device's own IP is detected
+                automatically when its agent connects, and stays up to date.</small>
             </label>
             <label className="field"><span>Token valid for</span>
               <select value={ttl} onChange={e => setTtl(Number(e.target.value))}>
