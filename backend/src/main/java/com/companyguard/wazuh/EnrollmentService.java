@@ -42,8 +42,8 @@ public class EnrollmentService {
         this.props = props;
     }
 
-    public record Options(List<String> addresses, List<String> platforms, Map<String, String> groups,
-                          String agentVersion, boolean wazuhConnected) {}
+    public record Options(List<String> addresses, Map<String, String> addressLabels, List<String> platforms,
+                          Map<String, String> groups, String agentVersion, boolean wazuhConnected) {}
 
     public record CreateRequest(String deviceName, String platform, String owner, String address, int ttlHours, String note) {}
 
@@ -58,7 +58,8 @@ public class EnrollmentService {
     public record TokenList(List<TokenView> tokens, String warning) {}
 
     public Options options() {
-        return new Options(props.getWazuh().getAgentAddresses(), PLATFORMS, GROUPS, "5.0.0", wazuh.isEnabled());
+        return new Options(props.getWazuh().getAgentAddresses(), props.getWazuh().getAgentAddressLabels(), PLATFORMS, GROUPS,
+                "5.0.0", wazuh.isEnabled());
     }
 
     @Transactional

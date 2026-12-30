@@ -202,6 +202,7 @@ export type TokenStatus = 'ACTIVE' | 'USED' | 'EXPIRED' | 'REVOKED'
 
 export interface EnrollmentOptions {
   addresses: string[]
+  addressLabels: Record<string, string>
   platforms: EnrollPlatform[]
   groups: Record<string, string>
   agentVersion: string

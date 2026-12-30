@@ -91,7 +91,20 @@ public class CgProperties {
         public void setPassword(String password) { this.password = password; }
         public String getCaCert() { return caCert; }
         public void setCaCert(String caCert) { this.caCert = caCert; }
-        public java.util.List<String> getAgentAddresses() { return agentAddresses.stream().map(String::trim).filter(s -> !s.isEmpty()).toList(); }
+        /** The addresses only (what goes into a token). Entries may be written "ip=label". */
+        public java.util.List<String> getAgentAddresses() {
+            return agentAddresses.stream().map(String::trim).filter(s -> !s.isEmpty()).map(s -> s.split("=", 2)[0].trim()).toList();
+        }
+        /** address -> label shown in the Add device form (the address itself when no label is given). */
+        public java.util.Map<String, String> getAgentAddressLabels() {
+            java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+            for (String s : agentAddresses) {
+                if (s.isBlank()) continue;
+                String[] p = s.trim().split("=", 2);
+                m.put(p[0].trim(), p.length > 1 && !p[1].isBlank() ? p[1].trim() : p[0].trim());
+            }
+            return m;
+        }
         public void setAgentAddresses(java.util.List<String> agentAddresses) { this.agentAddresses = new java.util.ArrayList<>(agentAddresses); }
         public String getMinAlertLevel() { return minAlertLevel; }
         public void setMinAlertLevel(String minAlertLevel) { this.minAlertLevel = minAlertLevel.toLowerCase(java.util.Locale.ROOT); }

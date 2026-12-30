@@ -24,6 +24,7 @@ export function AddDeviceDialog({ onClose, onChanged, initialName }: { onClose: 
   const [address, setAddress] = useState('')
   const [ttl, setTtl] = useState(48)
   const [note, setNote] = useState('')
+  const [deviceIp, setDeviceIp] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [created, setCreated] = useState<Created | null>(null)
@@ -36,6 +37,14 @@ export function AddDeviceDialog({ onClose, onChanged, initialName }: { onClose: 
     setBusy(true)
     setErr(null)
     try {
+      // Optional: put the device on the list right away (who uses it, its current IP). The agent updates it later.
+      if (deviceIp.trim()) {
+        const existing = await api.get<Device[]>('/api/devices')
+        if (!existing.some(d => d.hostname.toLowerCase() === name.trim().toLowerCase())) {
+          await api.post('/api/devices', { hostname: name.trim(), ipAddress: deviceIp.trim(), os: PLATFORM_LABELS[platform],
+            category: platform.startsWith('LINUX') ? 'SERVER' : 'LAPTOP', owner: owner.trim() || null, note: note.trim() || null })
+        }
+      }
       const r = await api.post<Created>('/api/enrollment/tokens', {
         deviceName: name.trim(), platform, owner: owner.trim() || null, address, ttlHours: ttl, note: note.trim() || null,
       })
@@ -74,12 +83,16 @@ export function AddDeviceDialog({ onClose, onChanged, initialName }: { onClose: 
             <label className="field"><span>Used by (name / username)</span>
               <input value={owner} onChange={e => setOwner(e.target.value)} placeholder="Ali Khan (ali.khan)" maxLength={80} />
             </label>
+            <label className="field"><span>Device IP (optional)</span>
+              <input value={deviceIp} onChange={e => setDeviceIp(e.target.value)} placeholder="192.168.5.40" maxLength={45} className="mono" />
+              <small className="hint">Puts the device on the list now. Once the agent connects, its real IP replaces this and stays up to date.</small>
+            </label>
             <label className="field"><span>Wazuh server address (where the agent connects)</span>
               <select value={address} onChange={e => setAddress(e.target.value)} disabled={!opts?.addresses.length}>
-                {(opts?.addresses ?? []).map(a => <option key={a}>{a}</option>)}
+                {(opts?.addresses ?? []).map(a => <option key={a} value={a}>{opts?.addressLabels?.[a] && opts.addressLabels[a] !== a ? `${a} · ${opts.addressLabels[a]}` : a}</option>)}
               </select>
-              <small className="hint">This is the <strong>server's</strong> IP, not the new device's. The device's own IP is detected
-                automatically when its agent connects, and stays up to date.</small>
+              <small className="hint">The <strong>server's</strong> IP, not the device's. Pick the network the device is on: office
+                laptops use the office Wi-Fi / LAN address.</small>
             </label>
             <label className="field"><span>Token valid for</span>
               <select value={ttl} onChange={e => setTtl(Number(e.target.value))}>
