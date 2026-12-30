@@ -1,0 +1,68 @@
+# CompanyGuard portal: PostgreSQL + API + web UI.
+# Wazuh runs as its own stack (infra/wazuh); the API joins Wazuh's network to reach wazuh.manager.
+#
+#   1. Wazuh:   wsl -u root bash infra/wazuh/setup-wazuh.sh <laptop-ip>
+#   2. Secrets: wsl -u root bash infra/make-portal-env.sh   (creates .env)
+#   3. Portal:  docker compose up -d --build     ->  http://127.0.0.1:3000
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: companyguard
+      POSTGRES_USER: companyguard
+      POSTGRES_PASSWORD: ${CG_DB_PASSWORD:?Set CG_DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U companyguard -d companyguard"]
+      interval: 10s
+      retries: 5
+    networks: [portal]
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      CG_DB_URL: jdbc:postgresql://postgres:5432/companyguard
+      CG_DB_USER: companyguard
+      CG_DB_PASSWORD: ${CG_DB_PASSWORD}
+      CG_JWT_SECRET: ${CG_JWT_SECRET:?Set CG_JWT_SECRET in .env}
+      CG_DEMO_PASSWORD: ${CG_DEMO_PASSWORD:-}
+      CG_DEMO_ENABLED: ${CG_DEMO_ENABLED:-true}
+      CG_RESPONSE_MODE: DEMO
+      CG_WAZUH_ENABLED: ${CG_WAZUH_ENABLED:-true}
+      CG_WAZUH_URL: https://wazuh.manager:55000
+      CG_WAZUH_USER: wazuh
+      CG_WAZUH_PASSWORD: ${CG_WAZUH_PASSWORD:-}
+      CG_WAZUH_CA_CERT: /run/secrets/wazuh-root-ca.pem
+    secrets:
+      - source: wazuh_root_ca
+        target: wazuh-root-ca.pem
+    networks: [portal, wazuh]
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on: [backend]
+    # Only on this machine. Change to "3000:8080" to open it to the LAN (then put TLS in front).
+    ports:
+      - "127.0.0.1:3000:8080"
+    networks: [portal]
+
+secrets:
+  wazuh_root_ca:
+    file: ./infra/wazuh/secrets/root-ca.pem
+
+networks:
+  portal: {}
+  wazuh:
+    external: true
+    name: single-node_default
+
+volumes:
+  pgdata:

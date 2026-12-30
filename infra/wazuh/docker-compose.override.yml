@@ -1,0 +1,18 @@
+# CompanyGuard hardening on top of the official wazuh-docker v5.0.0 single-node file.
+services:
+  wazuh.manager:
+    ports: !override
+      # Agent ports stay reachable from the LAN so test devices can connect.
+      - "1517:1517"   # Wazuh 5.x agent connection + enrollment
+      - "1514:1514"   # Wazuh 4.x agent connection (CentOS 7/8 fallback)
+      - "1515:1515"   # Wazuh 4.x agent enrollment
+      # The manager API is only reachable from this machine.
+      - "127.0.0.1:55000:55000"
+  wazuh.indexer:
+    environment:
+      # 1 GB heap is enough for a 2-3 device lab; raise to 2g+ on the office server.
+      - OPENSEARCH_JAVA_OPTS=-Xms${INDEXER_HEAP_SIZE:-1g} -Xmx${INDEXER_HEAP_SIZE:-1g}
+  wazuh.dashboard:
+    ports: !override
+      # Dashboard only on this machine, and on 8443 to avoid clashing with anything on 443.
+      - "127.0.0.1:8443:443"

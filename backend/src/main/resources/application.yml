@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: companyguard
+  profiles:
+    # "dev" = in-memory H2, nothing to install. Use SPRING_PROFILES_ACTIVE=postgres for PostgreSQL.
+    default: dev
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  threads:
+    virtual:
+      enabled: false
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+cg:
+  jwt:
+    secret: ${CG_JWT_SECRET:}
+    access-token-minutes: 60
+    mfa-token-minutes: 5
+  lockout:
+    max-attempts: 5
+    minutes: 15
+  demo:
+    enabled: ${CG_DEMO_ENABLED:true}
+    live-alerts: ${CG_DEMO_LIVE_ALERTS:true}
+    live-alert-interval-seconds: 20
+    user-password: ${CG_DEMO_PASSWORD:}
+  wazuh:
+    # Phase 2: read-only connection to the Wazuh manager API.
+    enabled: ${CG_WAZUH_ENABLED:false}
+    url: ${CG_WAZUH_URL:https://wazuh.manager:55000}
+    user: ${CG_WAZUH_USER:wazuh}
+    password: ${CG_WAZUH_PASSWORD:}
+    ca-cert: ${CG_WAZUH_CA_CERT:/run/secrets/wazuh-root-ca.pem}
+  response:
+    mode: ${CG_RESPONSE_MODE:DEMO}
+    block-enforced-on: pfSense
+    # Never blockable from the portal: network gear, SIEM / hypervisor subnet, public DNS.
+    protected-ips:
+      - 10.10.0.0/24
+      - 10.10.20.0/28
+      - 1.1.1.1
+      - 8.8.8.8
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:h2:mem:companyguard;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: ${CG_DB_URL:jdbc:postgresql://localhost:5432/companyguard}
+    username: ${CG_DB_USER:companyguard}
+    password: ${CG_DB_PASSWORD}
