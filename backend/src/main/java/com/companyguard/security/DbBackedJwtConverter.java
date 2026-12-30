@@ -29,8 +29,9 @@ public class DbBackedJwtConverter implements Converter<Jwt, AbstractAuthenticati
         AppUser user = users.findByUsernameIgnoreCase(jwt.getSubject())
                 .filter(AppUser::isActive)
                 .orElseThrow(() -> new DisabledException("User disabled or removed"));
-        return new JwtAuthenticationToken(jwt,
-                List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())),
-                user.getUsername());
+        var authorities = user.isMfaEnabled()
+                ? List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()), new SimpleGrantedAuthority(MfaRequiredFilter.MFA_ON))
+                : List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
+        return new JwtAuthenticationToken(jwt, authorities, user.getUsername());
     }
 }

@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { api } from '../api'
 import { useData } from '../hooks'
@@ -12,15 +12,21 @@ const NAV: NavItem[] = [
   { to: '/network', label: 'Blocked IPs', icon: '⛔' },
   { to: '/actions', label: 'Response actions', icon: '⚡' },
 ]
+// Raw logs can hold personal data, so Search is for security staff only (see the privacy policy).
+const SEARCH_NAV: NavItem = { to: '/search', label: 'Search', icon: '🔍' }
 const ADMIN_NAV: NavItem[] = [
+  { to: '/enrollment', label: 'Device enrollment', icon: '🔑' },
   { to: '/audit', label: 'Audit log', icon: '📜' },
   { to: '/users', label: 'Users', icon: '👥' },
 ]
 
 export function Layout() {
   const { user, logout, can } = useAuth()
-  const { data: system } = useData(() => api.get<SystemInfo>('/api/system'), [])
-  const items = can('ADMIN') ? [...NAV, ...ADMIN_NAV] : NAV
+  const { data: system } = useData(() => api.get<SystemInfo>('/api/system'), [], 60000)
+  const location = useLocation()
+  const mfaBlocked = !!system?.mfaRequired && !!user && !user.mfaEnabled
+  const base = can('ADMIN', 'ANALYST') ? [NAV[0], SEARCH_NAV, ...NAV.slice(1)] : NAV
+  const items = can('ADMIN') ? [...base, ...ADMIN_NAV] : base
 
   return (
     <div className="shell">
@@ -59,10 +65,13 @@ export function Layout() {
             {system.demoData && ' The data is demo data too (Wazuh is not connected yet).'}
           </div>
         )}
-        {user && !user.mfaEnabled && (
+        {mfaBlocked ? (
+          <div className="mfa-nag"><strong>MFA required.</strong> The portal now shows live company data, so every account needs MFA
+            (privacy policy). Turn it on below to continue.</div>
+        ) : user && !user.mfaEnabled && (
           <div className="mfa-nag">MFA is off. <NavLink to="/settings">Turn it on in Settings</NavLink>.</div>
         )}
-        <Outlet />
+        {mfaBlocked && location.pathname !== '/settings' ? <Navigate to="/settings" replace /> : <Outlet />}
       </main>
     </div>
   )

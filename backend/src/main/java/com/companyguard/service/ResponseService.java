@@ -45,6 +45,7 @@ public class ResponseService {
         if (d.getCategory() == DeviceCategory.FIREWALL || d.getCategory() == DeviceCategory.NETWORK) {
             throw ApiException.bad("Network devices cannot be isolated through an agent");
         }
+        if (d.getStatus() == DeviceStatus.REMOVED || d.getStatus() == DeviceStatus.UNMONITORED) throw ApiException.conflict(d.getHostname() + " has no Wazuh agent");
         if (d.getStatus() == DeviceStatus.ISOLATED) throw ApiException.conflict(d.getHostname() + " is already isolated");
         ResponseAction a = start(ActionType.ISOLATE, d.getHostname(), actor, why, d.getId(), alertId);
         ResponseExecutor.Result r = executor.isolate(d);
@@ -68,7 +69,7 @@ public class ResponseService {
         String why = requireReason(reason);
         Device d = device(deviceId);
         if (d.getWazuhAgentId() == null) throw ApiException.bad(d.getHostname() + " has no Wazuh agent, so it cannot be scanned");
-        if (d.getStatus() == DeviceStatus.DISCONNECTED) throw ApiException.conflict(d.getHostname() + " is currently disconnected");
+        if (d.getStatus() == DeviceStatus.DISCONNECTED || d.getStatus() == DeviceStatus.REMOVED || d.getStatus() == DeviceStatus.UNMONITORED) throw ApiException.conflict(d.getHostname() + " is currently disconnected");
         ResponseAction a = start(ActionType.SCAN, d.getHostname(), actor, why, d.getId(), alertId);
         return finish(a, executor.scan(d));
     }

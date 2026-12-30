@@ -1,7 +1,7 @@
 export type Role = 'ADMIN' | 'ANALYST' | 'VIEWER'
 export type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 export type AlertStatus = 'NEW' | 'ACKNOWLEDGED' | 'RESOLVED' | 'FALSE_POSITIVE'
-export type DeviceStatus = 'ACTIVE' | 'DISCONNECTED' | 'ISOLATED'
+export type DeviceStatus = 'ACTIVE' | 'DISCONNECTED' | 'ISOLATED' | 'REMOVED' | 'UNMONITORED'
 export type DeviceCategory = 'LAPTOP' | 'SERVER' | 'FIREWALL' | 'NETWORK' | 'SIEM'
 
 export const SEVERITIES: Severity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
@@ -42,9 +42,10 @@ export interface Device extends DeviceRef {
   agentVersion: string | null
   wazuhAgentId: string | null
   owner: string | null
+  department: string | null
   location: string | null
   note: string | null
-  lastSeen: string
+  lastSeen: string | null
   openAlerts: number
 }
 
@@ -132,6 +133,8 @@ export interface DashboardSummary {
 export interface SystemInfo {
   responseMode: 'DEMO' | 'LIVE'
   demoData: boolean
+  /** LIVE data: every user must have MFA on (privacy policy). */
+  mfaRequired: boolean
   protectedIps: string[]
   blockEnforcedOn: string
 }
@@ -144,4 +147,86 @@ export interface WazuhStatus {
   agentsActive: number | null
   agentsDisconnected: number | null
   error: string | null
+}
+
+// ---- search (Splunk-style)
+export type SearchValue = string | number | boolean | null | SearchValue[]
+export type SearchRow = Record<string, SearchValue>
+
+export interface FieldSummary {
+  name: string
+  count: number
+  distinct: number
+  distinctCapped: boolean
+  numeric: boolean
+  top: { value: string; count: number }[]
+}
+
+export interface SearchResponse {
+  mode: 'events' | 'results'
+  sources: string[]
+  earliest: string
+  latest: string
+  matched: number
+  truncated: boolean
+  warnings: string[]
+  tookMs: number
+  spanSeconds: number
+  timeline: { time: string; count: number }[]
+  fields: FieldSummary[]
+  eventCount: number
+  offset: number
+  events: SearchRow[]
+  columns: string[]
+  rowCount: number
+  rows: SearchRow[]
+}
+
+export interface SavedSearch {
+  id: number
+  name: string
+  query: string
+  earliest: string | null
+  latest: string | null
+  owner: string
+  shared: boolean
+  description: string | null
+  createdAt: string
+  updatedAt: string | null
+  mine: boolean
+}
+
+// ---- device enrollment (Wazuh 5 enrollment tokens)
+export type EnrollPlatform = 'WINDOWS' | 'MACOS' | 'LINUX_RPM' | 'LINUX_DEB'
+export type TokenStatus = 'ACTIVE' | 'USED' | 'EXPIRED' | 'REVOKED'
+
+export interface EnrollmentOptions {
+  addresses: string[]
+  platforms: EnrollPlatform[]
+  groups: Record<string, string>
+  agentVersion: string
+  wazuhConnected: boolean
+}
+
+export interface EnrollmentTokenView {
+  tokenId: string
+  deviceName: string
+  platform: EnrollPlatform | null
+  group: string | null
+  owner: string | null
+  note: string | null
+  address: string
+  createdBy: string
+  createdAt: string | null
+  expiresAt: string | null
+  maxUses: number
+  uses: number
+  status: TokenStatus
+  managed: boolean
+  revokedBy: string | null
+  revokedAt: string | null
+  revokeReason: string | null
+  deviceId: number | null
+  deviceStatus: DeviceStatus | null
+  agentId: string | null
 }

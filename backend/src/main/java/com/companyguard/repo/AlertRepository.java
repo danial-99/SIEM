@@ -21,4 +21,8 @@ public interface AlertRepository extends JpaRepository<Alert, Long>, JpaSpecific
     List<Alert> findByTimestampAfter(Instant since);
 
     long countByDeviceIdAndStatusIn(Long deviceId, Collection<AlertStatus> statuses);
+
+    boolean existsByExternalId(String externalId);
+
+    List<Alert> findByTimestampBetweenOrderByTimestampDesc(Instant from, Instant to, org.springframework.data.domain.Pageable page);
 }

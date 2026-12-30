@@ -47,6 +47,21 @@ cg:
     user: ${CG_WAZUH_USER:wazuh}
     password: ${CG_WAZUH_PASSWORD:}
     ca-cert: ${CG_WAZUH_CA_CERT:/run/secrets/wazuh-root-ca.pem}
+    # Findings at this level or above become portal alerts (informational ones stay in index=findings).
+    min-alert-level: ${CG_WAZUH_MIN_ALERT_LEVEL:low}
+    # Comma-separated IPs/names new agents connect to (Devices > Add device). Each must be in the manager certificate.
+    agent-addresses: ${CG_WAZUH_AGENT_ADDRESSES:}
+  indexer:
+    # Search page: read-only user on the Wazuh indexer. Off = the Search page uses demo logs.
+    enabled: ${CG_INDEXER_ENABLED:false}
+    url: ${CG_INDEXER_URL:https://wazuh.indexer:9200}
+    user: ${CG_INDEXER_USER:companyguard_reader}
+    password: ${CG_INDEXER_PASSWORD:}
+    ca-cert: ${CG_WAZUH_CA_CERT:/run/secrets/wazuh-root-ca.pem}
+  geoip:
+    # DB-IP Lite (free, CC BY 4.0): country / city / ISP of public IPs, downloaded monthly, looked up offline.
+    enabled: ${CG_GEOIP_ENABLED:false}
+    dir: ${CG_GEOIP_DIR:/data/geoip}
   response:
     mode: ${CG_RESPONSE_MODE:DEMO}
     block-enforced-on: pfSense

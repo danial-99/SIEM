@@ -40,6 +40,17 @@ services:
       CG_WAZUH_USER: wazuh
       CG_WAZUH_PASSWORD: ${CG_WAZUH_PASSWORD:-}
       CG_WAZUH_CA_CERT: /run/secrets/wazuh-root-ca.pem
+      # Devices > Add device: addresses agents connect to (in the manager certificate). Set in .env.
+      CG_WAZUH_AGENT_ADDRESSES: ${CG_WAZUH_AGENT_ADDRESSES:-}
+      # Search page. Create the read-only user with: wsl -u root bash infra/wazuh/create-portal-reader.sh
+      CG_INDEXER_ENABLED: ${CG_INDEXER_ENABLED:-false}
+      CG_INDEXER_URL: https://wazuh.indexer:9200
+      CG_INDEXER_USER: companyguard_reader
+      CG_INDEXER_PASSWORD: ${CG_INDEXER_PASSWORD:-}
+      # GeoIP: free DB-IP Lite databases (CC BY 4.0), kept in the geoip volume.
+      CG_GEOIP_ENABLED: ${CG_GEOIP_ENABLED:-true}
+    volumes:
+      - geoip:/data/geoip
     secrets:
       - source: wazuh_root_ca
         target: wazuh-root-ca.pem
@@ -66,3 +77,4 @@ networks:
 
 volumes:
   pgdata:
+  geoip:

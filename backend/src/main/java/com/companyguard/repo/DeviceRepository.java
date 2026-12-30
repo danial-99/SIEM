@@ -8,4 +8,8 @@ import java.util.Optional;
 public interface DeviceRepository extends JpaRepository<Device, Long> {
     long countByStatus(DeviceStatus status);
     Optional<Device> findByIpAddress(String ip);
+
+    Optional<Device> findByWazuhAgentId(String agentId);
+
+    Optional<Device> findByHostnameIgnoreCase(String hostname);
 }

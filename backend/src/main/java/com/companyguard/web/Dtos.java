@@ -46,11 +46,11 @@ public final class Dtos {
     public record DeviceDto(Long id, String hostname, String ipAddress, String os, DeviceCategory category,
                             DeviceStatus status, String collector, String agentVersion, String wazuhAgentId,
                             String owner, String location, boolean protectedAsset, String note, Instant lastSeen,
-                            long openAlerts) {
+                            long openAlerts, String department) {
         public static DeviceDto of(Device d, long openAlerts) {
             return new DeviceDto(d.getId(), d.getHostname(), d.getIpAddress(), d.getOs(), d.getCategory(),
                     d.getStatus(), d.getCollector(), d.getAgentVersion(), d.getWazuhAgentId(), d.getOwner(),
-                    d.getLocation(), d.isProtectedAsset(), d.getNote(), d.getLastSeen(), openAlerts);
+                    d.getLocation(), d.isProtectedAsset(), d.getNote(), d.getLastSeen(), openAlerts, d.getDepartment());
         }
     }
 
@@ -105,5 +105,5 @@ public final class Dtos {
         }
     }
 
-    public record SystemInfo(String responseMode, boolean demoData, List<String> protectedIps, String blockEnforcedOn) {}
+    public record SystemInfo(String responseMode, boolean demoData, boolean mfaRequired, List<String> protectedIps, String blockEnforcedOn) {}
 }

@@ -10,6 +10,6 @@ export function AlertStatusBadge({ status }: { status: AlertStatus }) {
 }
 
 export function DeviceStatusBadge({ status }: { status: DeviceStatus }) {
-  const text = status === 'ACTIVE' ? 'Online' : status === 'DISCONNECTED' ? 'Offline' : 'Isolated'
+  const text = { ACTIVE: 'Online', DISCONNECTED: 'Offline', ISOLATED: 'Isolated', REMOVED: 'Access removed', UNMONITORED: 'No agent yet' }[status]
   return <span className={`badge dev-${status.toLowerCase()}`}><i className="dot" />{text}</span>
 }

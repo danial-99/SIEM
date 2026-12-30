@@ -6,3 +6,4 @@ target/
 .idea/
 .vscode/
 infra/wazuh/secrets/
+infra/agents/tokens/

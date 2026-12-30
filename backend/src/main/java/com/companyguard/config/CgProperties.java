@@ -14,8 +14,13 @@ public class CgProperties {
     private final Demo demo = new Demo();
     private final Response response = new Response();
     private final Wazuh wazuh = new Wazuh();
+    private final Indexer indexer = new Indexer();
+    private final GeoIp geoip = new GeoIp();
+
+    public GeoIp getGeoip() { return geoip; }
 
     public Wazuh getWazuh() { return wazuh; }
+    public Indexer getIndexer() { return indexer; }
     public Jwt getJwt() { return jwt; }
     public Lockout getLockout() { return lockout; }
     public Demo getDemo() { return demo; }
@@ -72,6 +77,10 @@ public class CgProperties {
         private String password = "";
         /** PEM file of the deployment's root CA, used to verify the API certificate. */
         private String caCert = "/run/secrets/wazuh-root-ca.pem";
+        /** Lowest Wazuh 5 rule level that becomes a portal alert: informational, low, medium, high, critical. */
+        private String minAlertLevel = "low";
+        /** Addresses agents may connect to (each must be in the manager's listener certificate). First = default. */
+        private java.util.List<String> agentAddresses = new java.util.ArrayList<>();
         public boolean isEnabled() { return enabled; }
         public void setEnabled(boolean enabled) { this.enabled = enabled; }
         public String getUrl() { return url; }
@@ -82,6 +91,43 @@ public class CgProperties {
         public void setPassword(String password) { this.password = password; }
         public String getCaCert() { return caCert; }
         public void setCaCert(String caCert) { this.caCert = caCert; }
+        public java.util.List<String> getAgentAddresses() { return agentAddresses.stream().map(String::trim).filter(s -> !s.isEmpty()).toList(); }
+        public void setAgentAddresses(java.util.List<String> agentAddresses) { this.agentAddresses = new java.util.ArrayList<>(agentAddresses); }
+        public String getMinAlertLevel() { return minAlertLevel; }
+        public void setMinAlertLevel(String minAlertLevel) { this.minAlertLevel = minAlertLevel.toLowerCase(java.util.Locale.ROOT); }
+    }
+
+    /** Wazuh indexer (OpenSearch) for the Search page, with a read-only user. */
+    public static class Indexer {
+        private boolean enabled = false;
+        private String url = "https://wazuh.indexer:9200";
+        private String user = "companyguard_reader";
+        private String password = "";
+        private String caCert = "/run/secrets/wazuh-root-ca.pem";
+        /** OpenSearch returns at most 10,000 hits per request by default. */
+        private int maxEvents = 10_000;
+        public boolean isEnabled() { return enabled; }
+        public void setEnabled(boolean enabled) { this.enabled = enabled; }
+        public String getUrl() { return url; }
+        public void setUrl(String url) { this.url = url.endsWith("/") ? url.substring(0, url.length() - 1) : url; }
+        public String getUser() { return user; }
+        public void setUser(String user) { this.user = user; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
+        public String getCaCert() { return caCert; }
+        public void setCaCert(String caCert) { this.caCert = caCert; }
+        public int getMaxEvents() { return maxEvents; }
+        public void setMaxEvents(int maxEvents) { this.maxEvents = Math.max(100, Math.min(10_000, maxEvents)); }
+    }
+
+    /** DB-IP Lite (free, CC BY 4.0): where public IPs are. Downloaded monthly, looked up offline. */
+    public static class GeoIp {
+        private boolean enabled = false;
+        private String dir = "/data/geoip";
+        public boolean isEnabled() { return enabled; }
+        public void setEnabled(boolean enabled) { this.enabled = enabled; }
+        public String getDir() { return dir; }
+        public void setDir(String dir) { this.dir = dir; }
     }
 
     public static class Response {

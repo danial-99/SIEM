@@ -9,6 +9,7 @@ import { Modal } from '../components/Modal'
 import { ResponseButtons } from '../components/ResponseButtons'
 import { useToast } from '../components/Toast'
 import { ago, fmtDate, label } from '../format'
+import { IpLocation } from '../components/IpLocation'
 
 const SOURCES = ['WAZUH', 'SURICATA', 'ZEEK', 'FORTIGATE', 'ASA', 'PFSENSE']
 const PAGE_SIZE = 50
@@ -163,8 +164,8 @@ function AlertDetail({ id, onClose, onChanged }: { id: number; onClose: () => vo
           <dl className="kv">
             <dt>Device</dt><dd>{a.device ? `${a.device.hostname} (${a.device.ipAddress}, ${a.device.os})` : '—'}</dd>
             <dt>Source</dt><dd>{a.source} · rule {a.ruleId} · level {a.ruleLevel}</dd>
-            <dt>Source IP</dt><dd className="mono">{a.sourceIp ?? '—'}</dd>
-            <dt>Destination IP</dt><dd className="mono">{a.destIp ?? '—'}</dd>
+            <dt>Source IP</dt><dd><span className="mono">{a.sourceIp ?? '—'}</span> <IpLocation ip={a.sourceIp} /></dd>
+            <dt>Destination IP</dt><dd><span className="mono">{a.destIp ?? '—'}</span> <IpLocation ip={a.destIp} /></dd>
             <dt>MITRE ATT&amp;CK</dt><dd>{a.mitreTactic ? `${a.mitreTactic} (${a.mitreTechnique})` : '—'}</dd>
             <dt>Assignee</dt><dd>{a.assignee ?? '—'}</dd>
           </dl>

@@ -10,6 +10,8 @@ import { ActionsPage } from './pages/ActionsPage'
 import { AuditPage } from './pages/AuditPage'
 import { UsersPage } from './pages/UsersPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { SearchPage } from './pages/SearchPage'
+import { EnrollmentPage } from './pages/EnrollmentPage'
 
 export default function App() {
   const { user, loading, can } = useAuth()
@@ -19,10 +21,12 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<DashboardPage />} />
+        {can('ADMIN', 'ANALYST') && <Route path="search" element={<SearchPage />} />}
         <Route path="alerts" element={<AlertsPage />} />
         <Route path="devices" element={<DevicesPage />} />
         <Route path="network" element={<BlockedIpsPage />} />
         <Route path="actions" element={<ActionsPage />} />
+        {can('ADMIN') && <Route path="enrollment" element={<EnrollmentPage />} />}
         {can('ADMIN') && <Route path="audit" element={<AuditPage />} />}
         {can('ADMIN') && <Route path="users" element={<UsersPage />} />}
         <Route path="settings" element={<SettingsPage />} />

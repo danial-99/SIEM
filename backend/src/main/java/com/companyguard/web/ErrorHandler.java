@@ -24,6 +24,11 @@ public class ErrorHandler {
         return ResponseEntity.status(e.getStatus()).body(Map.of("error", e.getMessage()));
     }
 
+    @ExceptionHandler(com.companyguard.wazuh.WazuhClient.WazuhException.class)
+    ResponseEntity<Map<String, String>> wazuh(com.companyguard.wazuh.WazuhClient.WazuhException e) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", e.getMessage()));
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<Map<String, String>> denied(AccessDeniedException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Your role is not allowed to do this"));

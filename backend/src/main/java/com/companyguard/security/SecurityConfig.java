@@ -17,7 +17,8 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http, DbBackedJwtConverter converter, JwtDecoder decoder) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, DbBackedJwtConverter converter, JwtDecoder decoder,
+                            com.companyguard.service.DataMode dataMode) throws Exception {
         http
             // Stateless bearer-token API: no cookies, so CSRF protection is not needed.
             .csrf(c -> c.disable())
@@ -28,6 +29,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll())
             .oauth2ResourceServer(o -> o.jwt(j -> j.decoder(decoder).jwtAuthenticationConverter(converter)))
+            .addFilterAfter(new MfaRequiredFilter(dataMode),
+                    org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
             .headers(h -> h
                 .contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
                 .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)));

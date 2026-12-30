@@ -81,6 +81,62 @@ Yeh pehle Docker Desktop, phir Ubuntu ke andar se Wazuh, phir portal start karta
 | Wazuh API | sirf `127.0.0.1:55000`; portal isay andar ke Docker network se TLS (Wazuh root CA) ke saath padhta hai |
 | Agent ports | 1517 (5.x), 1514/1515 (4.x): LAN par khule, Phase 3 ke liye |
 
+## Phase 3: asal devices (Wazuh 5.0 agents)
+
+Wazuh 5.0 mein agent **enrollment token** se judta hai (port 1517). Har token sirf ek dafa chalta hai aur 2 din mein khatam ho jata hai.
+
+```powershell
+# 1. Isi laptop par: naye device ke liye token (file mein save hota hai, screen par nahi aata)
+powershell -ExecutionPolicy Bypass -File infra\agents\new-enrollment-token.ps1 -Name lt-ali
+# 2. Naye laptop par, PowerShell "Run as administrator" mein (token file aur script wahan copy karein):
+powershell -ExecutionPolicy Bypass -File install-windows-agent.ps1 -TokenFile .\lt-ali.token -AgentName lt-ali
+```
+
+Install script official MSI ka SHA512 aur Wazuh, Inc ka digital signature check karti hai, aur agent ko `windows` group mein daalti hai. Group ki settings privacy policy ke mutabiq hain (`infra/wazuh/groups/windows/agent.conf`).
+
+**Pehla agent judte hi portal LIVE ho jata hai:**
+- demo data hamesha ke liye hat jata hai, lekin audit log rehta hai
+- Devices Wazuh se har minute update hote hain
+- Wazuh ki findings (`low` aur us se upar) har 30 second mein portal ke Alerts ban jati hain (`CG_WAZUH_MIN_ALERT_LEVEL`)
+- har user ke liye MFA lazmi ho jata hai, us ke baghair sirf Settings khulti hai
+
+Search mein indexes: `wazuh` (device logs), `findings` (rule matches), `network`, `alerts`, `_internal` (sirf naam lene par). Splunk jaise chhote field naam bhi chalte hain: `host`, `user`, `src_ip`, `action`, `EventCode`, `signature`, `severity`.
+
+## IP ki location (GeoIP)
+
+Har public IP ke saath mulk, sheher aur ISP (ASN) aata hai: Search mein `src_country`, `src_city`, `src_org`, `src_asn`, aur alert ki tafseel mein IP ke saath. Office ke IP par us device aur us ke user ka naam aata hai.
+
+- Data: **DB-IP Lite** (muft, open data, CC BY 4.0, company use ki ijazat). Shart yeh hai ke credit diya jaye: *IP data by DB-IP* (https://db-ip.com).
+- Backend har mahine `db-ip.com` se nayi file download karta hai aur woh SHA-1 check karta hai jo DB-IP apne page par deta hai. File `geoip` volume mein rehti hai. Lookup isi server par hota hai, is liye koi IP bahar nahi jata.
+- Band karne ke liye: `.env` mein `CG_GEOIP_ENABLED=false`.
+- Kisi bande ka **naam** kisi bahar ke IP se nahi milta. Sirf mulk, sheher aur ISP milte hain.
+
+## Search (Splunk jaisa)
+
+Portal mein **Search** page (sirf Admin aur Analyst ke liye) Splunk SPL ki tarah kaam karta hai:
+
+```
+index=wazuh sourcetype=linux_secure action=failure NOT user=root
+  | stats count dc(user) as users by src_ip | where count>20 | sort -count | head 10
+```
+
+- Commands: `search`, `where`, `stats` (count, dc, sum, avg, min, max, values), `timechart`, `top`, `rare`, `table`, `fields`, `sort`, `head`, `tail`, `dedup`, `rename`
+- Time picker, ya search ke andar `earliest=-15m` / `-7d@d` / `@d`
+- Timeline, fields sidebar (field par click karne se top values aate hain, value par click karne se woh search mein jud jati hai), aur Events / Statistics / Visualization tabs
+- Saved searches (private ya team ke saath shared)
+- Har search audit log mein jati hai
+
+Indexes: `alerts` (portal ke alerts, hamesha), `wazuh` aur `network` (abhi demo logs: Windows, Linux, macOS, FortiGate, ASA, pfSense, Suricata, Zeek, Cisco).
+
+**Asal Wazuh data ke liye** indexer mein read-only user banayein (admin password screen par nahi aata):
+
+```powershell
+wsl -u root bash infra/wazuh/create-portal-reader.sh
+docker compose up -d backend
+```
+
+Is ke baad Search demo logs ki jagah Wazuh indexer (`wazuh-*`) padhta hai. Agents (Phase 3) lagne tak wahan data kam hoga.
+
 Dashboard par "Wazuh 5.0.0 connected" aur agents ki ginti nazar aati hai. Phase 2 mein portal Wazuh se **sirf padhta** hai. Alerts aur devices abhi bhi demo data hain, aur PostgreSQL mein restart ke baad bhi rehte hain.
 
 ## Structure
@@ -97,7 +153,7 @@ frontend/  React 19 + TypeScript (Vite): portal UI
 
 1. ~~Design aur demo portal~~ ✅
 2. ~~Lab: Wazuh 5.0 single-node Docker, PostgreSQL, portal ↔ Wazuh API (read-only)~~ ✅
-3. Wazuh agents: pehle 2–3 devices (Windows 11, Ubuntu, macOS).
+3. Wazuh agents: pehle 2–3 devices. 🔄 Abhi chal raha hai: pehla Windows 11 laptop juda hua hai, colleague ka laptop, Mac aur RHEL baqi hain.
 4. Firewall syslog (FortiGate, ASA, pfSense), Suricata aur Zeek.
 5. Detection rules, Slack aur email alerts, Prometheus aur Grafana.
 6. `WazuhResponseExecutor`: asal Isolate, Scan, aur pfSense par Block. `ResponseExecutor` interface ko implement karein.

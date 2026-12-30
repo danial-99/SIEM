@@ -6,7 +6,8 @@ import java.time.Instant;
 @Entity
 @Table(indexes = {
         @Index(name = "idx_alert_ts", columnList = "timestamp"),
-        @Index(name = "idx_alert_sev_status", columnList = "severity,status")
+        @Index(name = "idx_alert_sev_status", columnList = "severity,status"),
+        @Index(name = "idx_alert_external", columnList = "externalId", unique = true)
 })
 public class Alert {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -44,6 +45,11 @@ public class Alert {
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 16)
     private AlertStatus status = AlertStatus.NEW;
 
+    /** Wazuh event id of the finding this alert came from; stops the importer creating duplicates. */
+    @Column(length = 64) private String externalId;
+    /** Full Wazuh 5 rule id (a UUID); ruleId keeps a short form for display. */
+    @Column(length = 64) private String ruleRef;
+
     @Column(length = 64) private String assignee;
     @Column(length = 2000) private String notes;
     private Instant updatedAt;
@@ -80,6 +86,10 @@ public class Alert {
     public void setMitreTechnique(String mitreTechnique) { this.mitreTechnique = mitreTechnique; }
     public AlertStatus getStatus() { return status; }
     public void setStatus(AlertStatus status) { this.status = status; }
+    public String getExternalId() { return externalId; }
+    public void setExternalId(String externalId) { this.externalId = externalId; }
+    public String getRuleRef() { return ruleRef; }
+    public void setRuleRef(String ruleRef) { this.ruleRef = ruleRef; }
     public String getAssignee() { return assignee; }
     public void setAssignee(String assignee) { this.assignee = assignee; }
     public String getNotes() { return notes; }

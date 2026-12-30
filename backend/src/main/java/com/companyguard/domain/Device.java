@@ -40,6 +40,9 @@ public class Device {
     @Column(length = 80)
     private String location;
 
+    @Column(length = 60)
+    private String department;
+
     /** Critical infrastructure (SIEM, firewalls, hypervisors) that must never be isolated from the portal. */
     private boolean protectedAsset;
 
@@ -61,9 +64,13 @@ public class Device {
 
     public Long getId() { return id; }
     public String getHostname() { return hostname; }
+    public void setHostname(String hostname) { this.hostname = hostname; }
     public String getIpAddress() { return ipAddress; }
+    public void setIpAddress(String ipAddress) { this.ipAddress = ipAddress; }
     public String getOs() { return os; }
+    public void setOs(String os) { this.os = os; }
     public DeviceCategory getCategory() { return category; }
+    public void setCategory(DeviceCategory category) { this.category = category; }
     public DeviceStatus getStatus() { return status; }
     public void setStatus(DeviceStatus status) { this.status = status; }
     public String getCollector() { return collector; }
@@ -73,6 +80,9 @@ public class Device {
     public void setWazuhAgentId(String wazuhAgentId) { this.wazuhAgentId = wazuhAgentId; }
     public String getOwner() { return owner; }
     public void setOwner(String owner) { this.owner = owner; }
+    public String getDepartment() { return department; }
+    public void setDepartment(String department) { this.department = department; }
+    public void setCollector(String collector) { this.collector = collector; }
     public String getLocation() { return location; }
     public void setLocation(String location) { this.location = location; }
     public boolean isProtectedAsset() { return protectedAsset; }

@@ -22,14 +22,17 @@ public class ResponseController {
     private final AuditEntryRepository audit;
     private final CgProperties props;
     private final WazuhClient wazuh;
+    private final com.companyguard.service.DataMode dataMode;
 
     public ResponseController(ResponseService response, DashboardService dashboard,
-                              AuditEntryRepository audit, CgProperties props, WazuhClient wazuh) {
+                              AuditEntryRepository audit, CgProperties props, WazuhClient wazuh,
+                              com.companyguard.service.DataMode dataMode) {
         this.response = response;
         this.dashboard = dashboard;
         this.audit = audit;
         this.props = props;
         this.wazuh = wazuh;
+        this.dataMode = dataMode;
     }
 
     @GetMapping("/dashboard")
@@ -39,13 +42,19 @@ public class ResponseController {
 
     @GetMapping("/system")
     public SystemInfo system() {
-        return new SystemInfo(response.mode(), props.getDemo().isEnabled(),
+        return new SystemInfo(response.mode(), props.getDemo().isEnabled() && !dataMode.isLive(), dataMode.isLive(),
                 props.getResponse().getProtectedIps(), props.getResponse().getBlockEnforcedOn());
     }
 
     @GetMapping("/system/wazuh")
     public WazuhClient.Status wazuh() {
         return wazuh.status();
+    }
+
+    @GetMapping("/system/wazuh/agents")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
+    public List<WazuhClient.Agent> wazuhAgents() throws Exception {
+        return wazuh.agents();
     }
 
     @GetMapping("/blocked-ips")

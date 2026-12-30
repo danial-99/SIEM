@@ -32,19 +32,23 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final DeviceRepository devices;
     private final AlertRepository alerts;
     private final CgProperties props;
+    private final com.companyguard.service.DataMode mode;
     private final Random random = new Random(42);
     private final int totalWeight = AlertTemplates.ALL.stream().mapToInt(AlertTemplates.T::weight).sum();
 
-    public DemoDataSeeder(DeviceRepository devices, AlertRepository alerts, CgProperties props) {
+    public DemoDataSeeder(DeviceRepository devices, AlertRepository alerts, CgProperties props,
+                          com.companyguard.service.DataMode mode) {
         this.devices = devices;
         this.alerts = alerts;
         this.props = props;
+        this.mode = mode;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (!props.getDemo().isEnabled() || devices.count() > 0) return;
+        // Once a real agent has enrolled (LIVE), never seed demo data again, even into an empty database.
+        if (!props.getDemo().isEnabled() || mode.isLive() || devices.count() > 0) return;
         List<Device> all = seedDevices();
         Instant now = Instant.now();
         List<Alert> batch = new ArrayList<>();
@@ -67,7 +71,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     @Scheduled(initialDelay = 30, fixedDelayString = "${cg.demo.live-alert-interval-seconds:20}", timeUnit = TimeUnit.SECONDS)
     @Transactional
     public void liveAlert() {
-        if (!props.getDemo().isEnabled() || !props.getDemo().isLiveAlerts()) return;
+        if (!props.getDemo().isEnabled() || !props.getDemo().isLiveAlerts() || mode.isLive()) return;
         List<Device> all = devices.findAll();
         if (all.isEmpty()) return;
         Alert a = randomAlert(all, Instant.now());

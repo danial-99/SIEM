@@ -3,8 +3,12 @@ package com.companyguard.web;
 import com.companyguard.domain.AlertStatus;
 import com.companyguard.repo.AlertRepository;
 import com.companyguard.repo.DeviceRepository;
+import com.companyguard.domain.DeviceCategory;
 import com.companyguard.service.ApiException;
+import com.companyguard.service.DeviceAdminService;
 import com.companyguard.service.ResponseService;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import com.companyguard.web.Dtos.*;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Sort;
@@ -21,11 +25,43 @@ public class DeviceController {
     private final DeviceRepository devices;
     private final AlertRepository alerts;
     private final ResponseService response;
+    private final DeviceAdminService admin;
 
-    public DeviceController(DeviceRepository devices, AlertRepository alerts, ResponseService response) {
+    public DeviceController(DeviceRepository devices, AlertRepository alerts, ResponseService response, DeviceAdminService admin) {
         this.devices = devices;
         this.alerts = alerts;
         this.response = response;
+        this.admin = admin;
+    }
+
+    public record DeviceFieldsRequest(@Size(max = 64) String hostname, @Size(max = 45) String ipAddress, @Size(max = 60) String os,
+                                      DeviceCategory category, @Size(max = 80) String owner, @Size(max = 60) String department,
+                                      @Size(max = 80) String location, @Size(max = 200) String note) {
+        DeviceAdminService.Fields fields() {
+            return new DeviceAdminService.Fields(hostname, ipAddress, os, category, owner, department, location, note);
+        }
+    }
+    public record DeleteDeviceRequest(@NotBlank @Size(max = 300) String reason) {}
+
+    /** Register a device by hand (no agent yet): asset register. */
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public DeviceDto create(Authentication a, @Valid @RequestBody DeviceFieldsRequest r) {
+        return DeviceDto.of(admin.create(a.getName(), r.fields()), 0);
+    }
+
+    @PatchMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public DeviceDto update(Authentication a, @PathVariable Long id, @Valid @RequestBody DeviceFieldsRequest r) {
+        var d = admin.update(a.getName(), id, r.fields());
+        return DeviceDto.of(d, alerts.countByDeviceIdAndStatusIn(id, OPEN));
+    }
+
+    /** Deletes a hand-entered device. Devices with an agent use Remove access instead. */
+    @PostMapping("/{id}/delete")
+    @PreAuthorize("hasRole('ADMIN')")
+    public void delete(Authentication a, @PathVariable Long id, @Valid @RequestBody DeleteDeviceRequest r) {
+        admin.delete(a.getName(), id, r.reason());
     }
 
     @GetMapping
